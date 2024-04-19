@@ -5,6 +5,7 @@
 #include <init.h>
 #include <env.h>
 #include <fdt_support.h>
+#include <clock_legacy.h>
 
 #include "../turris_atsha_otp.h"
 
@@ -167,4 +168,9 @@ int last_stage_init(void)
 {
 	handle_reset_button();
 	return 0;
+}
+
+int get_serial_clock(void)
+{
+	return get_bus_freq(0);
 }

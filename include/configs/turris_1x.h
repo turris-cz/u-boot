@@ -213,9 +213,11 @@
  * Serial Port
  */
 
+#if !CONFIG_IS_ENABLED(DM_SERIAL)
 #define CFG_SYS_NS16550_CLK			get_bus_freq(0)
 #define CFG_SYS_NS16550_COM1		(CFG_SYS_CCSRBAR + 0x4500)
 #define CFG_SYS_NS16550_COM2		(CFG_SYS_CCSRBAR + 0x4600)
+#endif
 
 /*
  * PCIe

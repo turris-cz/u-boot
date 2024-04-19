@@ -2,12 +2,16 @@
 
 &soc {
 	i2c@3000 {
-		u-boot,dm-pre-reloc;
+		bootph-pre-ram;
 
 		crypto@64 {
-			u-boot,dm-pre-reloc;
+			bootph-pre-ram;
 		};
 	};
+};
+
+&serial0 {
+	bootph-all;
 };
 
 #include "u-boot.dtsi"
