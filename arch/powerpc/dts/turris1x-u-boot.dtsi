@@ -2,10 +2,10 @@
 
 &soc {
 	i2c@3000 {
-		bootph-pre-ram;
+		bootph-all;
 
 		crypto@64 {
-			bootph-pre-ram;
+			bootph-all;
 		};
 	};
 };
