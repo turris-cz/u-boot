@@ -14,6 +14,8 @@
 #include <mmc.h>
 #include <nand.h>
 #include <i2c.h>
+#include <dm.h>
+#include <serial.h>
 #include <fsl_esdhc.h>
 #include <spi_flash.h>
 #include <asm/global_data.h>
@@ -57,8 +59,17 @@ void board_init_f(ulong bootflag)
 	bus_clk = get_board_sys_clk() * plat_ratio;
 	gd->bus_clk = bus_clk;
 
+#if CONFIG_IS_ENABLED(DM_SERIAL)
+	gd->baudrate = CONFIG_BAUDRATE;
+
+	serial_init();		/* serial communications setup */
+
+	gd->have_console = 1;
+#else
 	ns16550_init((struct ns16550 *)CFG_SYS_NS16550_COM1,
 		     bus_clk / 16 / CONFIG_BAUDRATE);
+#endif
+
 #ifdef CONFIG_SPL_MMC_BOOT
 	puts("\nSD boot...\n");
 #elif defined(CONFIG_SPL_SPI_BOOT)
