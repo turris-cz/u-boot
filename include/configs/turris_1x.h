@@ -259,6 +259,7 @@
  * Environment Configuration
  */
 
+#ifdef CONFIG_SDCARD
 #define BOOT_TARGET_DEVICES(func) \
 	func(MMC, mmc, 0) \
 	func(NVME, nvme, 0) \
@@ -267,11 +268,23 @@
 	func(USB, usb, 1) \
 	func(USB, usb, 2) \
 	func(USB, usb, 3) \
-	func(USB, usb, 4) 
-/*	func(UBIFS, ubifs, 0, rootfs, rootfs, 512) \
+	func(USB, usb, 4) \
+	func(UBIFS, ubifs, 0, rootfs, rootfs, 512) \
 	func(UBIFS, ubifs, 1, rootfs, rootfs, 2048) \
 	func(DHCP, dhcp, na)
-*/
+#else
+#define BOOT_TARGET_DEVICES(func) \
+	func(MMC, mmc, 0) \
+	func(NVME, nvme, 0) \
+	func(SCSI, scsi, 0) \
+	func(USB, usb, 0) \
+	func(USB, usb, 1) \
+	func(USB, usb, 2) \
+	func(USB, usb, 3) \
+	func(USB, usb, 4) \
+	func(DHCP, dhcp, na)
+#endif
+
 #include <config_distro_bootcmd.h>
 
 /* These boot source switches macros must be constant numbers as they are stringified */
