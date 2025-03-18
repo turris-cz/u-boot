@@ -54,7 +54,7 @@ static unsigned int ipq9574_get_function_mux(unsigned int selector)
 }
 
 struct msm_pinctrl_data pinctrl_data = {
-	.pin_count = 64,
+	.pin_count = 65,
 	.functions_count = ARRAY_SIZE(msm_pinctrl_functions),
 	.get_function_name = ipq9574_get_function_name,
 	.get_function_mux = ipq9574_get_function_mux,
