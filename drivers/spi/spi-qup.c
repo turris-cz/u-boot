@@ -705,7 +705,9 @@ static int qup_spi_blsp_spi_write(struct udevice *dev, const u8 *cmd_buffer, uns
 
 static int qup_spi_set_speed(struct udevice *dev, uint speed)
 {
-	return 0;
+	struct qup_spi_priv *priv = dev_get_priv(dev);
+
+	return clk_set_rate(&priv->clk, speed);
 }
 
 static int qup_spi_set_mode(struct udevice *dev, uint mode)
