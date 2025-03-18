@@ -93,7 +93,7 @@
 				};
 			};
 
-			blsp1_spi_pinmux: blsp1_spi_pins {
+			blsp0_spi_pinmux: blsp0_spi_pins {
 				blsp0_spi_clk {
 					pins = "GPIO_11";
 					function = "blsp0_spi";
@@ -138,9 +138,9 @@
 			status = "okay";
 		};
 
-		blsp1_spi: spi@78b5000 {
+		blsp0_spi: spi@78b5000 {
 			pinctrl-names = "default";
-			pinctrl-0 = <&blsp1_spi_pinmux>;
+			pinctrl-0 = <&blsp0_spi_pinmux>;
 			cs-gpios = <&tlmm 12 0>;
 			force-cs;
 			status = "okay";

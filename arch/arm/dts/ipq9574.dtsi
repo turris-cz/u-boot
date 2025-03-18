@@ -121,7 +121,7 @@
 			status = "okay";
 		};
 
-		blsp1_spi: spi@78b5000 {
+		blsp0_spi: spi@78b5000 {
 			compatible = "qcom,spi-qup-v2.2.1";
 			#address-cells = <1>;
 			#size-cells = <0>;
