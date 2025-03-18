@@ -711,28 +711,9 @@ static int qup_spi_set_speed(struct udevice *dev, uint speed)
 static int qup_spi_set_mode(struct udevice *dev, uint mode)
 {
 	struct qup_spi_priv *priv = dev_get_priv(dev);
-	unsigned int clk_idle_state;
-	unsigned int input_first_mode;
 	u32 val;
 
-	switch (mode) {
-	case SPI_MODE_0:
-		clk_idle_state = 0;
-		input_first_mode = SPI_CONFIG_INPUT_FIRST;
-		break;
-	case SPI_MODE_1:
-		clk_idle_state = 0;
-		input_first_mode = 0;
-		break;
-	case SPI_MODE_2:
-		clk_idle_state = 1;
-		input_first_mode = SPI_CONFIG_INPUT_FIRST;
-		break;
-	case SPI_MODE_3:
-		clk_idle_state = 1;
-		input_first_mode = 0;
-		break;
-	default:
+	if (mode & ~(SPI_CPOL | SPI_CPHA)) {
 		printf("Unsupported spi mode: %d\n", mode);
 		return -EINVAL;
 	}
@@ -743,15 +724,17 @@ static int qup_spi_set_mode(struct udevice *dev, uint mode)
 		priv->cs_high = false;
 
 	val = readl(priv->base + SPI_CONFIG);
-	val |= input_first_mode;
+	if (mode & SPI_CPHA)
+		val &= ~SPI_CONFIG_INPUT_FIRST;
+	else
+		val |= SPI_CONFIG_INPUT_FIRST;
 	writel(val, priv->base + SPI_CONFIG);
 
 	val = readl(priv->base + SPI_IO_CONTROL);
-	if (clk_idle_state)
+	if (mode & SPI_CPOL)
 		val |= SPI_IO_C_CLK_IDLE_HIGH;
 	else
 		val &= ~SPI_IO_C_CLK_IDLE_HIGH;
-
 	writel(val, priv->base + SPI_IO_CONTROL);
 
 	return 0;
