@@ -52,7 +52,7 @@
 			compatible = "qti,ipqsoc-pinctrl";
 			reg = <0x1000000 0x300000>;
 			gpio-controller;
-			gpio-count = <64>;
+			gpio-count = <65>;
 			gpio-bank-name="soc";
 			#gpio-cells = <2>;
 			u-boot,dm-pre-reloc;
