@@ -148,6 +148,19 @@
 			status = "disabled";
 		};
 
+		blsp1_spi: spi@78b6000 {
+			compatible = "qcom,spi-qup-v2.2.1";
+			#address-cells = <1>;
+			#size-cells = <0>;
+			reg = <0x78b6000 0x600>;
+			clocks = <&gcc GCC_BLSP1_QUP2_SPI_APPS_CLK>;
+			dma-names = "tx", "rx";
+			dmas = <&blsp_dma 14 1 16 0 0xFFFF 16>,
+			     <&blsp_dma 15 2 16 0 0xFFFF 16>;
+			status = "disabled";
+			u-boot,dm-pre-reloc;
+		};
+
 		blsp1_i2c: i2c@78B6000 {
 			compatible = "qcom,i2c-qup-v2.2.1";
 			reg = <0x078B6000 0x600>;
