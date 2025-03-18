@@ -5,10 +5,44 @@
 
 /dts-v1/;
 
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/interrupt-controller/irq.h>
 #include "ipq9574-default.dts"
 
 / {
 	config_name = "config@al02-c7", "config@rdp433-mht-phy", "config-rdp433-mht-phy";
+
+	vcc_sfp: regulator-3v3-sfp {
+		compatible = "regulator-fixed";
+		regulator-name = "3V3-sfp-supply";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		gpio = <&i2c_gpio2 0 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		startup-delay-us = <50000>;
+	};
+
+	vsdhc: vsdhc-regulator {
+		compatible = "regulator-fixed";
+		regulator-name = "vsdhc";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		gpio = <&tlmm 18 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+	};
+
+	vsdio: vsdc-regulator {
+		compatible = "regulator-gpio";
+		regulator-name = "vsdio";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-boot-on;
+
+		gpios = <&tlmm 19 GPIO_ACTIVE_HIGH>;
+		gpios-states = <0>;
+		states = <1800000 0x1>, <3300000 0x0>;
+		enable-active-high;
+	};
 
 	soc: soc {
 		tlmm: pinctrl@1000000 {
@@ -35,9 +69,70 @@
 					drive-strength = <DRIVE_STRENGTH_8MA>;
 					bias-pull-up;
 				};
+			};
 
-				qti_aquantia_rst {
+			lcd_spi_pinmux: lcd_spi_pins {
+				lcd_backlight {
+					pins = "GPIO_46";
+					function = "gpio";
+					drive-strength = <DRIVE_STRENGTH_8MA>;
+					bias-disable;
+				};
+
+				lcd_te {
+					pins = "GPIO_54";
+					function = "gpio";
+					drive-strength = <DRIVE_STRENGTH_8MA>;
+					bias-disable;
+				};
+
+				blsp1_spi_cs0 {
+					pins = "GPIO_56";
+					function = "gpio";
+					drive-strength = <DRIVE_STRENGTH_8MA>;
+					bias-disable;
+				};
+
+				blsp1_spi_clk {
+					pins = "GPIO_61";
+					function = "blsp1_spi";
+					drive-strength = <DRIVE_STRENGTH_8MA>;
+					bias-disable;
+				};
+
+				lcd_reset {
+					pins = "GPIO_62";
+					function = "gpio";
+					drive-strength = <DRIVE_STRENGTH_8MA>;
+					bias-disable;
+				};
+
+				lcd_dc {
+					pins = "GPIO_63";
+					function = "gpio";
+					drive-strength = <DRIVE_STRENGTH_8MA>;
+					bias-disable;
+				};
+
+				blsp1_spi_mosi {
+					pins = "GPIO_64";
+					function = "blsp1_spi";
+					drive-strength = <DRIVE_STRENGTH_8MA>;
+					bias-disable;
+				};
+			};
+
+			blsp1_i2c_pinmux: blsp1_i2c_pins {
+				blsp1_scl {
 					pins = "GPIO_36";
+					function = "blsp1_i2c_scl";
+					drive-strength = <DRIVE_STRENGTH_8MA>;
+					bias-pull-up;
+				};
+
+				blsp1_sda {
+					pins = "GPIO_37";
+					function = "blsp1_i2c_sda";
 					drive-strength = <DRIVE_STRENGTH_8MA>;
 					bias-pull-up;
 				};
@@ -82,6 +177,12 @@
 					bias-pull-up;
 				};
 			};
+		};
+
+		blsp1_i2c: i2c@78B6000 {
+			pinctrl-names = "default";
+			pinctrl-0 = <&blsp1_i2c_pinmux>;
+			status = "disabled";
 		};
 
 		blsp3_i2c: i2c@78B8000 {
@@ -150,25 +251,26 @@
 				xgmac;
 			};
 
-			phy4: phy@8 {
-				phy-reset-gpio = <&tlmm 36 0>;
-				reg = <8>;
-				phy_id = <AQ_PHY_TYPE>;
-				phy-mode = "usxgmii";
+			phy4: sfp0@ff {
+				reg = <0xff>;
+				phy_id = <SFP10G_PHY_TYPE>;
+				phy-mode = "10gbase-r";
 				id = <5>;
 				uniphy_id = <1>;
 				uniphy_type = <1>;
 				xgmac;
+				/* tx-disable-gpios = <&i2c_sfp0_gpio 1 GPIO_ACTIVE_HIGH>; */
 			};
 
-			phy5: phy@0 {
-				reg = <0>;
-				phy_id = <AQ_PHY_TYPE>;
-				phy-mode = "usxgmii";
+			phy5: sfp1@ff {
+				reg = <0xff>;
+				phy_id = <SFP10G_PHY_TYPE>;
+				phy-mode = "10gbase-r";
 				id = <6>;
 				uniphy_id = <2>;
 				uniphy_type = <0>;
 				xgmac;
+				/* tx-disable-gpios = <&i2c_sfp1_gpio 1 GPIO_ACTIVE_HIGH>; */
 			};
 		};
 
@@ -203,6 +305,171 @@
 			pinctrl-0 = <&pcie3_x2_pinmux>;
 			status = "okay";
 			perst_gpio = <&tlmm 32 0>;
+		};
+	};
+};
+
+&nand {
+	status = "disabled";
+};
+
+&mmc {
+	vmmc-supply = <&vsdhc>;
+	vqmmc-supply = <&vsdio>;
+};
+
+&blsp1_spi {
+	pinctrl-names = "default";
+	pinctrl-0 = <&lcd_spi_pinmux>;
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+	cs-gpios = <&tlmm 62 GPIO_ACTIVE_HIGH>, <&tlmm 57 GPIO_ACTIVE_LOW>;
+	num-cs = <2>;
+	spi-max-frequency = <50000000>;
+
+	display@0 {
+		compatible = "st7789";
+		reg = <0>;
+		backlight-gpios = <&tlmm 46 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&tlmm 56 GPIO_ACTIVE_HIGH>;
+		dc-gpios = <&tlmm 63 GPIO_ACTIVE_HIGH>;
+		te-gpios = <&tlmm 54 GPIO_ACTIVE_HIGH>;
+		spi-cpha;
+		spi-cpol;
+		spi-max-frequency = <50000000>;
+	};
+
+	led-controller@1 {
+		compatible = "ws2812b";
+		reg = <1>;
+		num-leds = <4>;
+		spi-cpha;
+		spi-max-frequency = <6000000>;
+	};
+};
+
+&blsp3_i2c {
+	i2c-mux@71 {
+		compatible = "nxp,pca9848";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		reg = <0x71>;
+
+		i2c_sfp0: i2c@0 {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			reg = <0x0>;
+
+			i2c_sfp0_gpio: gpio-controller@20 {
+				compatible = "nxp,pcal6408";
+				reg = <0x20>;
+				label = "sfp0";
+				vcc-supply = <&vcc_sfp>;
+				gpio-controller;
+				#gpio-cells = <2>;
+				gpio-line-names = "SFP0_FLT", "SFP0_DIS", "SFP0_DET", "SFP0_RS0", "SFP0_LOS", "SFP0_RS1";
+				interrupts-extended = <&i2c_gpio3 0 IRQ_TYPE_EDGE_FALLING>;
+				interrupt-controller;
+				#interrupt-cells = <2>;
+			};
+		};
+
+		i2c_sfp1: i2c@1 {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			reg = <0x1>;
+
+			i2c_sfp1_gpio: gpio-controller@20 {
+				compatible = "nxp,pcal6408";
+				reg = <0x20>;
+				label = "sfp1";
+				vcc-supply = <&vcc_sfp>;
+				gpio-controller;
+				#gpio-cells = <2>;
+				gpio-line-names = "SFP1_FLT", "SFP1_DIS", "SFP1_DET", "SFP1_RS0", "SFP1_LOS", "SFP1_RS1";
+				interrupts-extended = <&i2c_gpio3 1 IRQ_TYPE_EDGE_FALLING>;
+				interrupt-controller;
+				#interrupt-cells = <2>;
+			};
+		};
+
+		i2c@2 {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			reg = <0x2>;
+
+			i2c_gpio0: gpio-controller@20 {
+				compatible = "nxp,pcal6408";
+				reg = <0x20>;
+				label = "gpio0";
+				gpio-controller;
+				#gpio-cells = <2>;
+				gpio-line-names = "M2M_CFG0", "M2M_CFG1", "M2M_CFG2", "M2M_CFG3", "M2E_nCARD_DET", "M2E_nWDIS1", "M2E_nWDIS2", "IO07";
+				interrupts-extended = <&i2c_gpio3 3 IRQ_TYPE_EDGE_FALLING>;
+				interrupt-controller;
+				#interrupt-cells = <2>;
+			};
+
+			i2c_gpio1: gpio-controller@21 {
+				compatible = "nxp,pcal6408";
+				reg = <0x21>;
+				label = "gpio1";
+				gpio-controller;
+				#gpio-cells = <2>;
+				gpio-line-names = "M2B_CFG0", "M2B_CFG1", "M2B_CFG2", "M2B_CFG3", "M2B_nWDIS", "M2B_nCRD_OFF", "M2B_RST", "SDC_DET";
+				interrupts-extended = <&i2c_gpio3 4 IRQ_TYPE_EDGE_FALLING>;
+				interrupt-controller;
+				#interrupt-cells = <2>;
+			};
+		};
+
+		i2c@3 {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			reg = <0x3>;
+
+			crypto@59 {
+				compatible = "atmel,atecc608b";
+				reg = <0x59>;
+				status = "disabled";
+			};
+
+			rtc@51 {
+				compatible = "nxp,pcf85063tp";
+				reg = <0x51>;
+				quartz-load-femtofarads = <12500>;
+			};
+		};
+
+		i2c@4 {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			reg = <0x4>;
+
+			i2c_gpio2: gpio-controller@20 {
+				compatible = "nxp,pcal6408";
+				reg = <0x20>;
+				label = "gpio2";
+				gpio-controller;
+				#gpio-cells = <2>;
+				gpio-line-names = "EN_PWR_SFP", "EN_PWR_M2-E", "EN_PWR_M2-B", "EN_PWR_M2-M", "PG_SFP", "PG_M2-E", "PG_M2-B", "PG_M2-M";
+				interrupts-extended = <&i2c_gpio3 5 IRQ_TYPE_EDGE_FALLING>;
+				interrupt-controller;
+				#interrupt-cells = <2>;
+			};
+
+			i2c_gpio3: gpio-controller@21 {
+				compatible = "nxp,pcal6408";
+				reg = <0x21>;
+				label = "gpio3";
+				gpio-controller;
+				#gpio-cells = <2>;
+				gpio-line-names = "SFP0_nINT", "SFP1_nINT", "USBB_nINT", "GPIO0_nINT", "GPIO1_nINT", "GPIO2_nINT", "VBUS30_nOC", "IO37";
+				interrupts-extended = <&tlmm 47 IRQ_TYPE_EDGE_FALLING>;
+				interrupt-controller;
+				#interrupt-cells = <2>;
+			};
 		};
 	};
 };
