@@ -42,6 +42,7 @@ static int msm_gpio_direction_input(struct udevice *dev, unsigned int gpio)
 	return 0;
 }
 
+#if 0
 static int msm_gpio_set_value(struct udevice *dev, unsigned gpio, int value)
 {
 	struct msm_gpio_bank *priv = dev_get_priv(dev);
@@ -52,6 +53,7 @@ static int msm_gpio_set_value(struct udevice *dev, unsigned gpio, int value)
 
 	return 0;
 }
+#endif
 
 static int msm_gpio_direction_output(struct udevice *dev, unsigned gpio,
 				     int value)
@@ -66,6 +68,11 @@ static int msm_gpio_direction_output(struct udevice *dev, unsigned gpio,
 	clrsetbits_le32(reg, GPIO_OE_MASK, GPIO_OE_ENABLE);
 
 	return 0;
+}
+
+static int msm_gpio_set_value(struct udevice *dev, unsigned gpio, int value)
+{
+	return msm_gpio_direction_output(dev, gpio, value);
 }
 
 static int msm_gpio_get_value(struct udevice *dev, unsigned gpio)

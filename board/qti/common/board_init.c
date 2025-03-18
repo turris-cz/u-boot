@@ -553,6 +553,7 @@ int board_early_init_f(void)
 
 	g_board_machid = machid_info->machid;
 #endif
+	g_board_machid = MACH_TYPE_IPQ9574_RDP433_MHT_PHY;
 	ipq_uboot_uart_fdt_fixup(g_board_machid);
 
 #ifdef CONFIG_EARLY_CLOCK_ENABLE
@@ -848,6 +849,10 @@ int board_late_init(void)
 #ifdef CONFIG_MMC_FLASH_PARTITION_WRITE_PROTECT
 	board_flash_protect();
 #endif
+
+	struct udevice *dev;
+	uclass_foreach_dev_probe(UCLASS_MISC, dev);
+
 	return 0;
 }
 

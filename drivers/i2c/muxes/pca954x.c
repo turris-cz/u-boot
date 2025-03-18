@@ -25,6 +25,7 @@ enum pca_type {
 	PCA9548,
 	PCA9646,
 	PCA9847,
+	PCA9848,
 };
 
 struct chip_desc {
@@ -37,8 +38,6 @@ struct chip_desc {
 };
 
 struct pca954x_priv {
-	u32 addr; /* I2C mux address */
-	u32 width; /* I2C mux width - number of busses */
 	struct gpio_desc gpio_mux_reset;
 };
 
@@ -74,6 +73,10 @@ static const struct chip_desc chips[] = {
 		.muxtype = pca954x_ismux,
 		.width = 8,
 	},
+	[PCA9848] = {
+		.muxtype = pca954x_isswi,
+		.width = 8,
+	},
 };
 
 static int pca954x_deselect(struct udevice *mux, struct udevice *bus,
@@ -82,7 +85,7 @@ static int pca954x_deselect(struct udevice *mux, struct udevice *bus,
 	struct pca954x_priv *priv = dev_get_priv(mux);
 	uchar byte = 0;
 
-	return dm_i2c_write(mux, priv->addr, &byte, 1);
+	return dm_i2c_write(mux, 0, &byte, 1);
 }
 
 static int pca954x_select(struct udevice *mux, struct udevice *bus,
@@ -92,12 +95,15 @@ static int pca954x_select(struct udevice *mux, struct udevice *bus,
 	const struct chip_desc *chip = &chips[dev_get_driver_data(mux)];
 	uchar byte;
 
+	if (channel >= chip->width)
+		return -EINVAL;
+
 	if (chip->muxtype == pca954x_ismux)
 		byte = channel | chip->enable;
 	else
 		byte = 1 << channel;
 
-	return dm_i2c_write(mux, priv->addr, &byte, 1);
+	return dm_i2c_write(mux, 0, &byte, 1);
 }
 
 static const struct i2c_mux_ops pca954x_ops = {
@@ -113,31 +119,9 @@ static const struct udevice_id pca954x_ids[] = {
 	{ .compatible = "nxp,pca9548", .data = PCA9548 },
 	{ .compatible = "nxp,pca9646", .data = PCA9646 },
 	{ .compatible = "nxp,pca9847", .data = PCA9847 },
+	{ .compatible = "nxp,pca9848", .data = PCA9848 },
 	{ }
 };
-
-static int pca954x_of_to_plat(struct udevice *dev)
-{
-	struct pca954x_priv *priv = dev_get_priv(dev);
-	const struct chip_desc *chip = &chips[dev_get_driver_data(dev)];
-
-	priv->addr = dev_read_u32_default(dev, "reg", 0);
-	if (!priv->addr) {
-		debug("MUX not found\n");
-		return -ENODEV;
-	}
-	priv->width = chip->width;
-
-	if (!priv->width) {
-		debug("No I2C MUX width specified\n");
-		return -EINVAL;
-	}
-
-	debug("Device %s at 0x%x with width %d\n",
-	      dev->name, priv->addr, priv->width);
-
-	return 0;
-}
 
 static int pca954x_probe(struct udevice *dev)
 {
@@ -156,6 +140,8 @@ static int pca954x_probe(struct udevice *dev)
 		if (dm_gpio_is_valid(&priv->gpio_mux_reset))
 			dm_gpio_set_value(&priv->gpio_mux_reset, 0);
 	}
+
+	i2c_set_chip_offset_len(dev, 0);
 
 	return 0;
 }
@@ -179,6 +165,5 @@ U_BOOT_DRIVER(pca954x) = {
 	.probe = pca954x_probe,
 	.remove = pca954x_remove,
 	.ops = &pca954x_ops,
-	.of_to_plat = pca954x_of_to_plat,
 	.priv_auto	= sizeof(struct pca954x_priv),
 };
