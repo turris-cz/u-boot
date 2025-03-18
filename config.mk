@@ -12,7 +12,7 @@
 #  If we did not have Tegra SoCs, build system would be much simpler...)
 PLATFORM_RELFLAGS :=
 PLATFORM_CPPFLAGS :=
-LDFLAGS_FINAL :=
+LDFLAGS_FINAL := -z max-page-size=0x1000
 LDFLAGS_STANDALONE :=
 OBJCOPYFLAGS :=
 # clear VENDOR for tcsh
