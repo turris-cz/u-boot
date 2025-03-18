@@ -1032,6 +1032,7 @@ struct port_info {
 	phys_addr_t uniphy_base;
 	phy_interface_t interface;
 	struct gpio_desc rst_gpio;
+	struct gpio_desc tx_disable_gpio;
 	ofnode node;
 	ofnode pnode;
 	uint32_t max_speed;

@@ -2953,6 +2953,9 @@ static int ipq_eth_probe(struct udevice *dev)
 		if (port->rst_gpio.dev)
 			ipq_eth_phy_hw_reset(&port->rst_gpio);
 
+		if (port->tx_disable_gpio.dev)
+			dm_gpio_set_value(&port->tx_disable_gpio, 0);
+
 #ifdef CONFIG_PHY_QTI_8X8X
 		if (port->phy_id == QCA8x8x_PHY_TYPE ||
 			port->phy_id == QCA8x8x_SWITCH_TYPE)
@@ -3167,6 +3170,15 @@ static int ipq_eth_ofdata_to_platdata(struct udevice *dev)
 							"phy-reset-gpio", 0,
 							&port->rst_gpio,
 							GPIOD_IS_OUT);
+
+			if ((port->phy_id == SFP10G_PHY_TYPE) ||
+			    (port->phy_id == SFP2_5G_PHY_TYPE) ||
+			    (port->phy_id == SFP1G_PHY_TYPE))
+				gpio_request_by_name_nodev(phandle_args.node,
+							   "tx-disable-gpios", 0,
+							   &port->tx_disable_gpio,
+							   GPIOD_IS_OUT | GPIOD_IS_OUT_ACTIVE);
+
 			priv->port[port_count++] = port;
 		}
 	}
