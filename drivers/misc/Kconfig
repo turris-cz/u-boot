@@ -443,6 +443,11 @@ config PCA9551_I2C_ADDR
 	help
 	  The I2C address of the PCA9551 LED controller.
 
+config ST7789
+	bool "Enable ST7789 display"
+	depends on DM_SPI
+	depends on DM_GPIO
+
 config STM32MP_FUSE
 	bool "Enable STM32MP fuse wrapper providing the fuse API"
 	depends on ARCH_STM32MP && MISC
