@@ -28,6 +28,7 @@
 #include <asm/io.h>
 #include <dm/device_compat.h>
 #include <dt-bindings/gpio/gpio.h>
+#include <power/regulator.h>
 #include <linux/bitops.h>
 
 #define PCA953X_INPUT           0
@@ -306,6 +307,7 @@ static int pca953x_probe(struct udevice *dev)
 	struct pca953x_info *info = dev_get_plat(dev);
 	struct gpio_dev_priv *uc_priv = dev_get_uclass_priv(dev);
 	char name[32], label[8], *str;
+	struct udevice *vcc;
 	int addr;
 	ulong driver_data;
 	int ret;
@@ -334,6 +336,18 @@ static int pca953x_probe(struct udevice *dev)
 		info->regs = &pca957x_regs;
 
 	info->bank_count = DIV_ROUND_UP(info->gpio_count, BANK_SZ);
+
+	ret = device_get_supply_regulator(dev, "vcc-supply", &vcc);
+	if (!ret) {
+		ret = regulator_set_enable(vcc, true);
+		if (ret) {
+			dev_err(dev, "Error enabling vcc regulator\n");
+			return ret;
+		}
+	} else if (ret != -ENOSYS && ret != -ENOENT) {
+		dev_err(dev, "Error getting vcc regulator\n");
+		return ret;
+	}
 
 	ret = pca953x_read_regs(dev, info->regs->output, info->reg_output);
 	if (ret) {
