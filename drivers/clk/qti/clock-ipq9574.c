@@ -11,6 +11,7 @@
 
 #include <common.h>
 #include <clk-uclass.h>
+#include <div64.h>
 #include <dm.h>
 #include <errno.h>
 #include <asm/io.h>
@@ -449,6 +450,83 @@ ulong msm_get_rate(struct clk *clk)
 	return (ulong)clk->rate;
 }
 
+static ulong gcd(ulong a, ulong b)
+{
+	ulong t;
+
+	while (b) {
+		t = a % b;
+		a = b;
+		b = t;
+	}
+
+	return a;
+}
+
+static bool msm_find_best_mn_exact(ulong parent, ulong rate, int *best_m, int *best_n,
+				   unsigned int width)
+{
+	ulong div, n;
+
+	div = gcd(parent, rate);
+	if (div > 1) {
+		n = parent / div;
+		if (n < BIT(width)) {
+			*best_m = rate / div;
+			*best_n = n;
+
+			return true;
+		}
+	}
+
+	return false;
+}
+
+static ulong msm_find_best_mn(ulong parent, ulong rate, int *best_m, int *best_n,
+			      unsigned int width)
+{
+	ulong best_rate, best_diff;
+
+	*best_m = *best_n = 1;
+
+	if (rate >= parent || !rate)
+		rate = parent;
+
+	best_rate = rate;
+
+	if (parent == rate)
+		goto done;
+
+	if (msm_find_best_mn_exact(parent, rate, best_m, best_n, width))
+		goto done;
+
+	best_rate = best_diff = parent;
+
+	for (int m = 1; m < 50; m++) {
+		for (int n = 1; n <= 50; n++) {
+			ulong cur_rate, cur_diff;
+
+			cur_rate = DIV_ROUND_CLOSEST_ULL(parent * m, n);
+			cur_diff = rate > cur_rate ? rate - cur_rate : cur_rate - rate;
+
+			if (cur_diff < best_diff) {
+				best_rate = cur_rate;
+				best_diff = cur_diff;
+				*best_m = m;
+				*best_n = n;
+				if (best_rate == rate)
+					goto done;
+			}
+		}
+	}
+
+done:
+	if (*best_m == 1 && *best_n == 1)
+		*best_m = *best_n = 0;
+
+	return best_rate;
+}
+
 ulong msm_set_rate(struct clk *clk, ulong rate)
 {
 	struct msm_clk_priv *priv = dev_get_priv(clk->dev);
@@ -498,9 +576,19 @@ ulong msm_set_rate(struct clk *clk, ulong rate)
 				     BLSP1_QUP_SPI_SRC_SEL_GPLL0_OUT_MAIN);
 		break;
 	case GCC_BLSP1_QUP2_SPI_APPS_CLK:
-		/* QUP2 SPI APPS CLK: 50MHz */
-		clk_rcg_set_rate_mnd(priv->base, &qup2_spi_regs, 16, 0, 0,
-				     BLSP1_QUP_SPI_SRC_SEL_GPLL0_OUT_MAIN);
+		if (1) {
+			int m, n;
+
+			rate = msm_find_best_mn(50000000, rate, &m, &n, 8);
+
+			clk_rcg_set_rate_mnd(priv->base, &qup2_spi_regs, 16, m, n,
+					     BLSP1_QUP_SPI_SRC_SEL_GPLL0_OUT_MAIN);
+			clk->rate = rate;
+		} else {
+			/* QUP2 SPI APPS CLK: 50MHz */
+			clk_rcg_set_rate_mnd(priv->base, &qup2_spi_regs, 16, 0, 0,
+					     BLSP1_QUP_SPI_SRC_SEL_GPLL0_OUT_MAIN);
+		}
 		break;
 	case GCC_BLSP1_QUP3_SPI_APPS_CLK:
 		/* QUP3 SPI APPS CLK: 50MHz */
