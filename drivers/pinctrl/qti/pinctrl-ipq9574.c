@@ -18,6 +18,7 @@ static const struct pinctrl_function msm_pinctrl_functions[] = {
 	{"blsp0_uart0", 1},
 	{"blsp1_uart2", 2},
 	{"blsp0_spi", 1},
+	{"blsp1_spi", 1},
 	{"blsp1_i2c_scl", 2},
 	{"blsp1_i2c_sda", 2},
 	{"blsp2_i2c_scl", 2},
