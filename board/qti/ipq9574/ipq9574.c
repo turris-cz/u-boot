@@ -229,17 +229,10 @@ void ipq_fdt_serial_fixup(void *blob)
 	return;
 }
 
+extern void turris_omnia_ng_fixup_wifi_mac_address(void *blob);
 void ipq_fdt_fixup_board(void *blob)
 {
-	unsigned long machid = gd->bd->bi_arch_number;
-
-	switch (machid) {
-	case MACH_TYPE_IPQ9574_RDP418_EMMC:
-		ipq_fdt_serial_fixup(blob);
-		break;
-	}
-
-	return;
+	turris_omnia_ng_fixup_wifi_mac_address(blob);
 }
 
 void ipq_uboot_fdt_fixup(uint32_t machid)

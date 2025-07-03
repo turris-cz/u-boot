@@ -2,3 +2,4 @@
 
 ccflags-y += -I$(srctree)/board/qti/common
 obj-y	+= ipq9574.o
+obj-y   += turris_omnia_ng.o

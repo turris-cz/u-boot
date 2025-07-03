@@ -97,6 +97,8 @@ extern int ipq_smem_get_socinfo(void);
 extern int part_get_info_efi(struct blk_desc *dev_desc, int part,
 		struct disk_partition *info);
 
+extern int turris_omnia_ng_otp_init_serial_env(void);
+extern int turris_omnia_ng_otp_init_mac_addresses(int first_idx);
 void set_ethmac_addr(void);
 
 __weak int ipq_uboot_uart_fdt_fixup(uint32_t machid)
@@ -829,7 +831,12 @@ int board_late_init(void)
 	/*
 	 * setup mac address
 	 */
-	set_ethmac_addr();
+	turris_omnia_ng_otp_init_mac_addresses(4);
+
+	/*
+	 * setup serial number
+	 */
+	turris_omnia_ng_otp_init_serial_env();
 
 	watchdog_reset();
 	/*
