@@ -49,6 +49,9 @@ static int read_single_fuse(uint32_t fuse_addr, uint32_t *fuse_value)
 				(unsigned long)&fuse +
 				sizeof(struct fuse_payload));
 	ret = ipq_scm_call(&param);
+	invalidate_dcache_range((unsigned long)&fuse,
+				(unsigned long)&fuse +
+				sizeof(struct fuse_payload));
 
 	if (ret) {
 		printf("Failed to read fuse: %d\n", ret);
