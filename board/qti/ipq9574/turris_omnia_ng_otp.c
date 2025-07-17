@@ -8,6 +8,12 @@
 
 #include "../common/ipq_board.h"
 
+enum {
+	OMNIA_NG_FUSE_MACADDR_HI = 0x000a0560,
+	OMNIA_NG_FUSE_MACADDR_LO = 0x000a0564,
+	OMNIA_NG_FUSE_SERIAL_LO = 0x000a0568,
+	OMNIA_NG_FUSE_SERIAL_HI = 0x000a056c,
+};
 
 static void increment_mac(u8 *mac)
 {
@@ -20,7 +26,6 @@ static void increment_mac(u8 *mac)
 	}
 }
 
-
 static void set_mac_if_invalid(int i, u8 *mac)
 {
 	u8 oldmac[6];
@@ -30,35 +35,28 @@ static void set_mac_if_invalid(int i, u8 *mac)
 		eth_env_set_enetaddr_by_index("eth", i, mac);
 }
 
-
 // Read address has to be alligned to 4 Bytes
-static int read_single_fuse(uint32_t fuse_addr, uint32_t *fuse_value)
+static int read_single_fuse(uint32_t addr, uint32_t *value)
 {
-	int ret;
-	struct fuse_payload fuse;
+	struct fuse_payload fuse = { .fuse_addr = addr };
+	unsigned long payload_addr = (unsigned long)&fuse;
 	scm_param param;
+	int ret;
 
-	fuse.fuse_addr = fuse_addr;
+	IPQ_SCM_READ_FUSE(param, payload_addr, sizeof(struct fuse_payload));
 
-	ret = -ENOTSUPP;
-	IPQ_SCM_READ_FUSE(param, (unsigned long)&fuse,
-				sizeof(struct fuse_payload));
+	flush_dcache_range(payload_addr, payload_addr + sizeof(struct fuse_payload));
 
-	/* invalidate cache to update latest value in buff */
-	flush_dcache_range((unsigned long)&fuse,
-				(unsigned long)&fuse +
-				sizeof(struct fuse_payload));
 	ret = ipq_scm_call(&param);
-	invalidate_dcache_range((unsigned long)&fuse,
-				(unsigned long)&fuse +
-				sizeof(struct fuse_payload));
+
+	invalidate_dcache_range(payload_addr, payload_addr + sizeof(struct fuse_payload));
 
 	if (ret) {
 		printf("Failed to read fuse: %d\n", ret);
 		return ret;
 	}
 
-	*fuse_value = fuse.val;
+	*value = fuse.val;
 
 	return 0;
 }
@@ -68,22 +66,19 @@ static uint8_t otp_wifi_mac_address[6];
 
 int turris_omnia_ng_otp_init_mac_addresses(int first_idx)
 {
-	u8 mac[6] = {0xd8, 0x58, 0xd7, 0x00, 0x00, 0x00};
-	uint32_t mac_high_addr = 0x000a0560;
-	uint32_t mac_low_addr = 0x000a0564;
-	uint32_t mac_low;
-	uint32_t mac_high;
+	u8 mac[6] = { 0xd8, 0x58, 0xd7, 0x00, 0x00, 0x00 };
+	uint32_t mac_lo, mac_hi;
 
-	if (read_single_fuse(mac_high_addr, &mac_high) ||
-	    read_single_fuse(mac_low_addr, &mac_low)) {
+	if (read_single_fuse(OMNIA_NG_FUSE_MACADDR_HI, &mac_hi) ||
+	    read_single_fuse(OMNIA_NG_FUSE_MACADDR_LO, &mac_lo)) {
 		printf("Cannot read MAC addresses from OTP!\n");
 		return -EIO;
 	}
 
 	// The MAC adress is fragmented in memory
-	mac[3] = mac_high >> 8;
-	mac[4] = mac_low >> 13;
-	mac[5] = mac_low >> 5;
+	mac[3] = mac_hi >> 8;
+	mac[4] = mac_lo >> 13;
+	mac[5] = mac_lo >> 5;
 
 	if (!mac[3] && !mac[4] && !mac[5]) {
 		printf("MAC addresses not present in OTP!\n");
@@ -102,7 +97,6 @@ int turris_omnia_ng_otp_init_mac_addresses(int first_idx)
 	return 0;
 }
 
-
 void turris_omnia_ng_fixup_wifi_mac_address(void *blob)
 {
 	if (otp_has_mac_addresses) {
@@ -111,35 +105,31 @@ void turris_omnia_ng_fixup_wifi_mac_address(void *blob)
 	}
 }
 
-
 int turris_omnia_ng_otp_init_serial_env(void)
 {
+	uint32_t serial_lo, serial_hi;
 	const char *serial_env;
 	char serial[17];
-	uint32_t serial_addr_low = 0x000a0568;
-	uint32_t serial_addr_high = 0x000a056c;
-	uint32_t serial_low;
-	uint32_t serial_high;
 
 	serial_env = env_get("serial#");
 	if (serial_env && strlen(serial_env) == 16)
 		return 0;
 
-	if (read_single_fuse(serial_addr_low, &serial_low) ||
-	    read_single_fuse(serial_addr_high, &serial_high)) {
+	if (read_single_fuse(OMNIA_NG_FUSE_SERIAL_LO, &serial_lo) ||
+	    read_single_fuse(OMNIA_NG_FUSE_SERIAL_HI, &serial_hi)) {
 		printf("Cannot read serial number from OTP!\n");
 		return -EIO;
 	}
 
 	// Mask out FEC bits
-	serial_high &= 0xFFFFFF;
+	serial_hi &= 0xFFFFFF;
 
-	if (!serial_low && !serial_high) {
+	if (!serial_lo && !serial_hi) {
 		printf("Serial number not present in OTP!\n");
 		return -ENODATA;
 	}
 
-	sprintf(serial, "%08X%08X", serial_high, serial_low);
+	sprintf(serial, "%08X%08X", serial_hi, serial_lo);
 	env_set("serial#", serial);
 
 	return 0;
