@@ -594,19 +594,6 @@ static int st7789_probe(struct udevice *dev)
 	struct st7789_priv *priv = dev_get_priv(dev);
 	int err;
 
-	dm_gpio_set_value(&priv->reset, 0);
-	udelay(20);
-	dm_gpio_set_value(&priv->reset, 1);
-	mdelay(10);
-
-	err = st7789_init_sequence(dev);
-	if (err) {
-		printf("st7789 init sequence failed\n");
-		return 0;
-	}
-
-	st7789_draw_turris_logo(dev);
-
 	dm_gpio_set_value(&priv->backlight, 1);
 
 	st_dev = dev;
