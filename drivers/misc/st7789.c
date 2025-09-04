@@ -249,12 +249,26 @@ static void st7789_draw_turris_logo(struct udevice *dev)
 	st7789_send_cmd_u8(dev, 0x36, 0x00);
 }
 
-static void st7789_draw_KROS_logo(struct udevice *dev)
+static void st7789_gray_background(struct udevice *dev)
 {
-#include "st7789_KROS_logo.c"
-	st7789_send_cmd_u8(dev, 0x36, 0x20);
-	st7789_draw_window(dev, (const u16 *)&KROS_logo[0], 0, 0, 240, 120);
-	st7789_draw_window(dev, (const u16 *)&KROS_logo[240 * 120 * sizeof(u16)], 0, 120, 240, 120);
+	uint16_t buf[240];
+
+	for (int i = 0; i < 240; i += 2) {
+		buf[i] = 0x4529;
+		buf[i + 1] = 0x6621;
+	}
+
+	for (int i = 0; i < 240; ++i)
+		st7789_draw_window(dev, buf, 80, i, 240, 1);
+}
+
+static void st7789_draw_rescue_image(struct udevice *dev)
+{
+#include "st7789_rescue_image.c"
+	st7789_send_cmd_u8(dev, 0x36, 0xa0);
+	st7789_gray_background(dev);
+	st7789_draw_window(dev, (const u16 *)&rescue_image[0], 101 + 80, 80, 40, 40);
+	st7789_draw_window(dev, (const u16 *)&rescue_text[0], 72 + 80, 145, 96, 13);
 	st7789_send_cmd_u8(dev, 0x36, 0x00);
 }
 
@@ -448,8 +462,8 @@ static int do_dsp(struct cmd_tbl *cmdtp, int flag, int argc, char * const argv[]
 		return do_dsp_on_off_cmd(dev, argc, argv, 0x20, 0x21);
 	} else if (argv[1][0] == 'l') {
 		st7789_draw_turris_logo(dev);
-	} else if (argv[1][0] == 'k') {
-		st7789_draw_KROS_logo(dev);
+	} else if (argv[1][0] == 'r') {
+		st7789_draw_rescue_image(dev);
 	} else if (!strcmp(argv[1], "t") || !strcmp(argv[1], "test") || !strcmp(argv[1], "test_rgb")) {
 		ulong fps = 25, mhz = 50, time = 600;
 		bool rgb, notear = true;
@@ -542,7 +556,7 @@ U_BOOT_CMD(dsp, 6, 0, do_dsp, "Turris Omnia NG display commands",
 	"dsp idle <on|1|off|0>      - enable/disable display idle mode\n"
 	"dsp invert <on|1|off|0>    - enable/disable display inversion\n"
 	"dsp logo                   - draw Turris logo\n"
-	"dsp kros_logo              - draw Kros logo\n"
+	"dsp rescue-mode            - draw rescue mode image\n"
 	"dsp cmd <st7789_cmd> [arg] - send ST7789 command"
 );
 
