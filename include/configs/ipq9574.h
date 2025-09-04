@@ -112,12 +112,48 @@ extern uint32_t g_load_addr;
 
 #ifdef CONFIG_NET_RETRY_COUNT
 #undef CONFIG_NET_RETRY_COUNT
+#endif
 #define CONFIG_NET_RETRY_COUNT			500
 
 #define MTDPARTS_MAXLEN				4096
 
-#ifdef CONFIG_BOOTDELAY
-#undef CONFIG_BOOTDELAY
-#endif
-#define CONFIG_BOOTDELAY			2
-#endif
+#ifdef CONFIG_DISTRO_DEFAULTS
+
+#define BOOT_TARGET_DEVICES(func) \
+	func(MMC, mmc, 0) \
+	func(USB, usb, 0) \
+	func(PXE, pxe, na) \
+	func(DHCP, dhcp, na)
+
+#define SCRIPT_ADDR_R	__stringify(0x50000000)
+#define FDT_ADDR_R	__stringify(0x50100000)
+#define PXEFILE_ADDR_R	__stringify(0x50300000)
+#define KERNEL_ADDR_R	__stringify(0x52000000)
+#define RAMDISK_ADDR_R	__stringify(0x60000000)
+
+#define LOAD_ADDRESS_ENV_SETTINGS \
+	"kernel_addr_r=" KERNEL_ADDR_R "\0" \
+	"fdt_addr_r=" FDT_ADDR_R "\0" \
+	"ramdisk_addr_r=" RAMDISK_ADDR_R "\0" \
+	"scriptaddr=" SCRIPT_ADDR_R "\0" \
+	"pxefile_addr_r=" PXEFILE_ADDR_R "\0"
+
+#define RESCUE_IMAGE_ENV_SETTINGS \
+	"rescue_image_offset=0x430000\0" \
+	"rescue_image_size=0xbd0000\0"
+
+#include <config_distro_bootcmd.h>
+
+#define TURRIS_OMNIA_NG_RESCUE \
+	"dsp rescue; led set 0; led set 3 202000; " \
+	"sf probe; sf read " FDT_ADDR_R " $rescue_image_offset $rescue_image_size; " \
+	"lzmadec " FDT_ADDR_R " " KERNEL_ADDR_R "; bootm " KERNEL_ADDR_R
+
+#define CFG_EXTRA_ENV_SETTINGS \
+	LOAD_ADDRESS_ENV_SETTINGS \
+	"fdtfile=qcom/ipq9574-turris-omnia-ng.dtb\0" \
+	RESCUE_IMAGE_ENV_SETTINGS \
+	"bootcmd_rescue=" TURRIS_OMNIA_NG_RESCUE "\0" \
+	BOOTENV
+
+#endif /* CONFIG_DISTRO_DEFAULTS */
