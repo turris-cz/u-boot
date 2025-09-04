@@ -560,7 +560,8 @@ static int st7789_ofdata_to_platdata(struct udevice *dev)
 		goto err;
 
 	name = "reset-gpios";
-	err = gpio_request_by_name(dev, name, 0, &priv->reset, GPIOD_IS_OUT);
+	err = gpio_request_by_name(dev, name, 0, &priv->reset,
+				   GPIOD_IS_OUT | GPIOD_IS_OUT_ACTIVE);
 	if (err)
 		goto err_free_reset;
 
