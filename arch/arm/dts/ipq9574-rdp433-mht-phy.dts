@@ -225,6 +225,7 @@
 				xgmac;
 			};
 
+#if 0
 			phy1: phy@2 {
 				reg = <2>;
 				phy_id = <QCA8x8x_PHY_TYPE>;
@@ -273,17 +274,20 @@
 				xgmac;
 				/* tx-disable-gpios = <&i2c_sfp1_gpio 1 GPIO_ACTIVE_HIGH>; */
 			};
+#endif
 		};
 
 		ethernet: nss-switch {
 			pinctrl-names = "default";
 			pinctrl-0 = <&phy_rst_pinmux>;
 			phy-handle0 = <&phy0>;
+#if 0
 			phy-handle1 = <&phy1>;
 			phy-handle2 = <&phy2>;
 			phy-handle3 = <&phy3>;
 			phy-handle4 = <&phy4>;
 			phy-handle5 = <&phy5>;
+#endif
 			status = "okay";
 		};
 
