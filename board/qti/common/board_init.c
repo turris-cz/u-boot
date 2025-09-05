@@ -1208,6 +1208,7 @@ exit:
 }
 #endif /* CONFIG_PHY_AQUANTIA */
 
+__weak
 int get_eth_mac_address(uint8_t *enetaddr, int no_of_macs)
 {
 	ipq_smem_flash_info_t *sfi = get_ipq_smem_flash_info();

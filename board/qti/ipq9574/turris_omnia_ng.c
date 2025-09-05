@@ -63,29 +63,49 @@ static int read_single_fuse(uint32_t addr, uint32_t *value)
 	return 0;
 }
 
+static int get_first_mac_address(u8 mac[static 6])
+{
+	static uint8_t first_mac[6] = { 0xd8, 0x58, 0xd7, 0x00, 0x00, 0x00 };
+	static bool has_first_mac;
+
+	if (!has_first_mac) {
+		uint32_t mac_lo, mac_hi;
+
+		if (read_single_fuse(OMNIA_NG_FUSE_MACADDR_HI, &mac_hi) ||
+		    read_single_fuse(OMNIA_NG_FUSE_MACADDR_LO, &mac_lo)) {
+			printf("Cannot read MAC addresses from OTP!\n");
+			return -EIO;
+		}
+
+		// The MAC adress is fragmented in memory
+		first_mac[3] = mac_hi >> 8;
+		first_mac[4] = mac_lo >> 13;
+		first_mac[5] = mac_lo >> 5;
+
+		if (!first_mac[3] && !first_mac[4] && !first_mac[5]) {
+			printf("MAC addresses not present in OTP!\n");
+			return -ENODATA;
+		}
+
+		has_first_mac = true;
+	}
+
+	memcpy(mac, first_mac, 6);
+
+	return 0;
+}
+
 static bool otp_has_mac_addresses;
 static uint8_t otp_wifi_mac_address[6];
 
 int turris_omnia_ng_otp_init_mac_addresses(int first_idx)
 {
-	u8 mac[6] = { 0xd8, 0x58, 0xd7, 0x00, 0x00, 0x00 };
-	uint32_t mac_lo, mac_hi;
+	u8 mac[6];
+	int err;
 
-	if (read_single_fuse(OMNIA_NG_FUSE_MACADDR_HI, &mac_hi) ||
-	    read_single_fuse(OMNIA_NG_FUSE_MACADDR_LO, &mac_lo)) {
-		printf("Cannot read MAC addresses from OTP!\n");
-		return -EIO;
-	}
-
-	// The MAC adress is fragmented in memory
-	mac[3] = mac_hi >> 8;
-	mac[4] = mac_lo >> 13;
-	mac[5] = mac_lo >> 5;
-
-	if (!mac[3] && !mac[4] && !mac[5]) {
-		printf("MAC addresses not present in OTP!\n");
-		return -ENODATA;
-	}
+	err = get_first_mac_address(mac);
+	if (err)
+		return err;
 
 	// Set env variables ethaddr
 	for (int i = 0; i < 6; i++) {
@@ -97,6 +117,33 @@ int turris_omnia_ng_otp_init_mac_addresses(int first_idx)
 	otp_has_mac_addresses = true;
 
 	return 0;
+}
+
+static int _get_eth_mac_address(uint8_t *macs, int count, int first_idx)
+{
+	u8 mac[6];
+	int err;
+
+	err = get_first_mac_address(mac);
+	if (err)
+		return 0;
+
+
+	for (int i = 0; i < 6; i++) {
+		int idx = (first_idx + i) % 6;
+
+		if (count > idx)
+			memcpy(&macs[6 * idx], mac, 6);
+
+		increment_mac(mac);
+	}
+
+	return 1;
+}
+
+int get_eth_mac_address(uint8_t *macs, int count)
+{
+	return _get_eth_mac_address(macs, count, 4);
 }
 
 void turris_omnia_ng_fixup_wifi_mac_address(void *blob)
