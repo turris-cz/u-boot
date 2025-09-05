@@ -51,7 +51,7 @@ struct machid_dts_map machid_dts[] = {
 	{ MACH_TYPE_IPQ9574_RDP437, "ipq9574-rdp437"},
 	{ MACH_TYPE_IPQ9574_RDP433, "ipq9574-rdp433"},
 	{ MACH_TYPE_IPQ9574_RDP449, "ipq9574-rdp449" },
-	{ MACH_TYPE_IPQ9574_RDP433_MHT_PHY, "ipq9574-rdp433-mht-phy"},
+	{ MACH_TYPE_IPQ9574_RDP433_MHT_PHY, "ipq9574-turris-omnia-ng"},
 	{ MACH_TYPE_IPQ9574_RDP453, "ipq9574-rdp453"},
 	{ MACH_TYPE_IPQ9574_RDP454, "ipq9574-rdp454"},
 	{ MACH_TYPE_IPQ9574_RDP433_MHT_SWT, "ipq9574-rdp433-mht-switch"},
