@@ -155,6 +155,14 @@
 				};
 			};
 
+			pcie0_x1_pinmux: pci_pins {
+				pci_rst {
+					pins = "GPIO_23";
+					drive-strength = <DRIVE_STRENGTH_8MA>;
+					bias-pull-up;
+				};
+			};
+
 			pcie1_x1_pinmux: pci_pins {
 				pci_rst {
 					pins = "GPIO_26";
@@ -289,6 +297,13 @@
 			phy-handle5 = <&phy5>;
 #endif
 			status = "okay";
+		};
+
+		pcie0_x1: pci@28000000 {
+			pinctrl-names = "default";
+			pinctrl-0 = <&pcie0_x1_pinmux>;
+			status = "okay";
+			perst_gpio = <&tlmm 23 0>;
 		};
 
 		pcie1_x1: pci@10000000 {
