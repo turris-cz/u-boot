@@ -50,6 +50,8 @@ static int xhci_pci_init(struct udevice *dev, struct xhci_hccr **ret_hccr,
 	return 0;
 }
 
+int xhci_pci_renesas_check_request_fw(struct udevice *dev);
+
 static int xhci_pci_probe(struct udevice *dev)
 {
 	struct xhci_pci_plat *plat = dev_get_plat(dev);
@@ -72,6 +74,10 @@ static int xhci_pci_probe(struct udevice *dev)
 		if (ret)
 			goto err_reset;
 	}
+
+	ret = xhci_pci_renesas_check_request_fw(dev);
+	if (ret)
+		goto err_reset;
 
 	ret = xhci_pci_init(dev, &hccr, &hcor);
 	if (ret)
