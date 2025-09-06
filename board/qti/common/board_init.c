@@ -44,6 +44,7 @@
 #include <init.h>
 #include <linux/delay.h>
 #include <part.h>
+#include <power/regulator.h>
 #include <dm.h>
 #include <smem.h>
 #include <common.h>
@@ -862,6 +863,7 @@ int board_late_init(void)
 	board_flash_protect();
 #endif
 
+	regulators_enable_boot_on(false);
 	struct udevice *dev;
 	uclass_foreach_dev_probe(UCLASS_MISC, dev);
 	pci_init();
