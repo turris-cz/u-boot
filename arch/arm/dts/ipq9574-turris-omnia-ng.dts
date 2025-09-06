@@ -45,6 +45,24 @@
 		enable-active-high;
 	};
 
+	vcc_m2_m: regulator-3v3-m2-m {
+		compatible = "regulator-fixed";
+		regulator-name = "3V3-m2-m-supply";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-boot-on;
+
+		gpio = <&i2c_gpio2 3 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		/*
+		 * Startup delay is not needed because we enable the regulator
+		 * with regulators_enable_boot_on() and blink with the LED strip
+		 * afterwards, which adds a long enough delay.
+		 *
+		 *   startup-delay-us = <50000>;
+		 */
+	};
+
 	soc: soc {
 		tlmm: pinctrl@1000000 {
 
