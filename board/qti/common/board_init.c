@@ -41,6 +41,7 @@
 #include <command.h>
 #include <env.h>
 #include <env_internal.h>
+#include <init.h>
 #include <linux/delay.h>
 #include <part.h>
 #include <dm.h>
@@ -863,6 +864,7 @@ int board_late_init(void)
 
 	struct udevice *dev;
 	uclass_foreach_dev_probe(UCLASS_MISC, dev);
+	pci_init();
 
 	return 0;
 }
