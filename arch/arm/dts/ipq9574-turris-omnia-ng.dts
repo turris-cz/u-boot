@@ -327,14 +327,14 @@
 		pcie1_x1: pci@10000000 {
 			pinctrl-names = "default";
 			pinctrl-0 = <&pcie1_x1_pinmux>;
-			status = "okay";
+			status = "disabled";
 			perst_gpio = <&tlmm 26 0>;
 		};
 
 		pcie2_x2: pci@20000000 {
 			pinctrl-names = "default";
 			pinctrl-0 = <&pcie2_x2_pinmux>;
-			status = "okay";
+			status = "disabled";
 			perst_gpio = <&tlmm 29 0>;
 		};
 
