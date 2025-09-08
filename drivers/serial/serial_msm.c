@@ -69,11 +69,8 @@ struct msm_serial_data {
 	unsigned chars_cnt; /* number of buffered chars */
 	uint32_t chars_buf; /* buffered chars */
 	uint32_t clk_bit_rate; /* data mover mode bit rate register value */
-};
-
-struct msm_serial_clk {
-	uint32_t phandle; /* phandle */
-	uint32_t clk_id; /* Clock config id*/
+	struct clk clk;
+	u32 cur_baud;
 };
 
 static int msm_serial_fetch(struct udevice *dev)
@@ -165,59 +162,52 @@ static int msm_serial_pending(struct udevice *dev, bool input)
 	return 0;
 }
 
+static int msm_serial_setbrg(struct udevice *dev, int baudrate)
+{
+	struct msm_serial_data *priv = dev_get_priv(dev);
+	int ret;
+
+	if (baudrate == priv->cur_baud)
+		return 0;
+
+	ret = clk_set_rate(&priv->clk, baudrate);
+	if (ret)
+		return ret;
+
+	priv->cur_baud = baudrate;
+
+	return 0;
+}
+
 static const struct dm_serial_ops msm_serial_ops = {
 	.putc = msm_serial_putc,
 	.pending = msm_serial_pending,
 	.getc = msm_serial_getc,
+	.setbrg = msm_serial_setbrg,
 };
 
 static int msm_uart_clk_init(struct udevice *dev)
 {
-	uint clk_rate = fdtdec_get_uint(gd->fdt_blob, dev_of_offset(dev),
-					"clock-frequency", 115200);
-	struct msm_serial_clk clk_info[MSM_MAX_CLK_INFO] = {0};
-	uint *clkd = (uint *)&clk_info;
-	int clk_offset, count, i, ret;
-	struct udevice *clk_dev;
-	struct clk clk;
+	struct msm_serial_data *priv = dev_get_priv(dev);
+	struct clk iclk;
+	int ret;
 
-	count = fdtdec_get_int_array_count(gd->fdt_blob, dev_of_offset(dev),
-						"clock", clkd,
-						MSM_MAX_CLK_INFO * 2);
-	if (count == -FDT_ERR_NOTFOUND)
-		return count;
+	priv->cur_baud = dev_read_u32_default(dev, "clock-frequency", 115200);
 
+	ret = clk_set_rate(&priv->clk, priv->cur_baud);
+	if (ret)
+		return ret;
 
-	for (i = 0; i < count / 2; ++i) {
-		clk_offset = fdt_node_offset_by_phandle(gd->fdt_blob,
-					clk_info[i].phandle);
-		if (clk_offset < 0)
-			return clk_offset;
+	ret = clk_enable(&priv->clk);
+	if (ret)
+		return ret;
 
-		ret = uclass_get_device_by_of_offset(UCLASS_CLK, clk_offset,
-							&clk_dev);
-		if (ret)
-			return ret;
+	/* enable interface clk */
+	ret = clk_get_by_index(dev, 1, &iclk);
+	if (ret)
+		return ret;
 
-		clk.id = clk_info[i].clk_id;
-		ret = clk_request(clk_dev, &clk);
-		if (ret < 0)
-			return ret;
-
-		if (i == 0) {
-			/*
-			 * set rate only for index 0
-			 */
-			ret = clk_set_rate(&clk, clk_rate);
-			if (ret < 0)
-				return ret;
-		}
-
-		clk_enable(&clk);
-		clk_free(&clk);
-	}
-
-	return 0;
+	return clk_enable(&iclk);
 }
 
 static void uart_dm_init(struct msm_serial_data *priv)
@@ -236,8 +226,12 @@ static void uart_dm_init(struct msm_serial_data *priv)
 }
 static int msm_serial_probe(struct udevice *dev)
 {
-	int ret;
 	struct msm_serial_data *priv = dev_get_priv(dev);
+	int ret;
+
+	ret = clk_get_by_index(dev, 0, &priv->clk);
+	if (ret)
+		return ret;
 
 	/* No need to reinitialize the UART after relocation */
 	if (gd->flags & GD_FLG_RELOC)
