@@ -546,9 +546,19 @@ ulong msm_set_rate(struct clk *clk, ulong rate)
 				     SDCC1_SRC_SEL_GPLL0_OUT_MAIN);
 		break;
 	case GCC_BLSP1_UART2_APPS_CLK:
-		/* UART: 115200 */
-		clk_rcg_set_rate_mnd(priv->base, &uart2_regs, 0, 36, 15625,
-				     SDCC1_SRC_SEL_GPLL0_OUT_MAIN);
+		if (1) {
+			int m, n;
+
+			rate = msm_find_best_mn(50000000, rate, &m, &n, 16);
+
+			clk_rcg_set_rate_mnd(priv->base, &uart2_regs, 0, m, n,
+					     SDCC1_SRC_SEL_GPLL0_OUT_MAIN);
+			clk->rate = rate;
+		} else {
+			/* UART: 115200 */
+			clk_rcg_set_rate_mnd(priv->base, &uart2_regs, 0, 36, 15625,
+					     SDCC1_SRC_SEL_GPLL0_OUT_MAIN);
+		}
 		break;
 	case GCC_BLSP1_UART3_APPS_CLK:
 		/* UART: 115200 */
