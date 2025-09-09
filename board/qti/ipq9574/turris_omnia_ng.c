@@ -1,10 +1,12 @@
 #include <common.h>
+#include <asm/gpio.h>
 #include <cpu_func.h>
 #include <env.h>
 #include <fdt_support.h>
 #include <net.h>
 #include <dm/device.h>
 #include <dm/uclass.h>
+#include <linux/delay.h>
 
 #include "../common/ipq_board.h"
 
@@ -133,4 +135,108 @@ int turris_omnia_ng_otp_init_serial_env(void)
 	env_set("serial#", serial);
 
 	return 0;
+}
+
+static int request_button_gpio_descs(struct gpio_desc descs[static 5])
+{
+	static const char * const button_gpio_names[5] = {
+		"soc40", "soc41", "soc42", "soc43", "soc44"
+	};
+	int ndescs = 0;
+
+	for (int i = 0; i < ARRAY_SIZE(button_gpio_names); ++i) {
+		if (dm_gpio_lookup_name(button_gpio_names[i], &descs[ndescs]) < 0 ||
+		    dm_gpio_request(&descs[ndescs], button_gpio_names[i]) < 0) {
+			printf("Failed requesting button GPIO (GPIO %s)!\n", button_gpio_names[i]);
+			continue;
+		}
+		ndescs++;
+	}
+
+	return ndescs;
+}
+
+static bool any_button_pressed(struct gpio_desc descs[static 5], int ndescs)
+{
+	for (int i = 0; i < ndescs; ++i)
+		if (!dm_gpio_get_value(&descs[i]))
+			return true;
+
+	return false;
+}
+
+static void free_button_gpio_descs(struct gpio_desc descs[static 5], int ndescs)
+{
+	for (int i = 0; i < ndescs; ++i)
+		dm_gpio_free(NULL, &descs[i]);
+}
+
+static bool should_boot_rescue_mode(void)
+{
+	struct gpio_desc descs[5];
+	bool result;
+	int ndescs;
+
+	ndescs = request_button_gpio_descs(descs);
+
+	if (!ndescs)
+		return false;
+
+	result = false;
+
+	for (int i = 0; i < 21; ++i) {
+		if (!any_button_pressed(descs, ndescs))
+			goto free_buttons;
+		if (i < 20)
+			mdelay(50);
+	}
+
+	result = true;
+
+free_buttons:
+	free_button_gpio_descs(descs, ndescs);
+
+	return result;
+}
+
+void turris_omnia_ng_handle_rescue_button(void)
+{
+	const char * const vars[3] = {
+		"bootcmd_rescue", "rescue_image_offset", "rescue_image_size"
+	};
+
+	env_set_default_vars(3, (char * const *)vars, 0);
+
+	if (should_boot_rescue_mode()) {
+		const char * const vars[3] = {
+			"bootcmd",
+			"bootdelay",
+			"distro_bootcmd",
+		};
+
+		/*
+		 * Set the above envs to their default values, in case the user
+		 * managed to break them.
+		 */
+		env_set_default_vars(3, (char * const *)vars, 0);
+
+		/* Ensure bootcmd_rescue is used by distroboot */
+		env_set("boot_targets", "rescue");
+
+		printf("Rescue mode requested by button, overwriting boot_targets!\n");
+	} else {
+		/*
+		 * In case the user somehow managed to save environment with
+		 * boot_targets=rescue, reset boot_targets to default value.
+		 * This could happen in subsequent commands if bootcmd_rescue
+		 * failed.
+		 */
+		if (!strcmp(env_get("boot_targets") ?: "", "rescue")) {
+			const char * const vars[1] = {
+				"boot_targets",
+			};
+
+			env_set_default_vars(1, (char * const *)vars, 0);
+		}
+	}
 }

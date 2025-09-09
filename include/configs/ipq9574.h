@@ -138,11 +138,22 @@ extern uint32_t g_load_addr;
 	"scriptaddr=" SCRIPT_ADDR_R "\0" \
 	"pxefile_addr_r=" PXEFILE_ADDR_R "\0"
 
+#define RESCUE_IMAGE_ENV_SETTINGS \
+	"rescue_image_offset=0x430000\0" \
+	"rescue_image_size=0xbd0000\0"
+
 #include <config_distro_bootcmd.h>
+
+#define TURRIS_OMNIA_NG_RESCUE \
+	"dsp rescue; led set 0; led set 3 202000; " \
+	"sf probe; sf read " FDT_ADDR_R " $rescue_image_offset $rescue_image_size; " \
+	"lzmadec " FDT_ADDR_R " " KERNEL_ADDR_R "; bootm " KERNEL_ADDR_R
 
 #define CFG_EXTRA_ENV_SETTINGS \
 	LOAD_ADDRESS_ENV_SETTINGS \
 	"fdtfile=qcom/ipq9574-turris-omnia-ng.dtb\0" \
+	RESCUE_IMAGE_ENV_SETTINGS \
+	"bootcmd_rescue=" TURRIS_OMNIA_NG_RESCUE "\0" \
 	BOOTENV
 
 #endif /* CONFIG_DISTRO_DEFAULTS */

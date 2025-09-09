@@ -99,6 +99,7 @@ extern int part_get_info_efi(struct blk_desc *dev_desc, int part,
 
 extern int turris_omnia_ng_otp_init_serial_env(void);
 extern int turris_omnia_ng_otp_init_mac_addresses(int first_idx);
+extern void turris_omnia_ng_handle_rescue_button(void);
 void set_ethmac_addr(void);
 
 __weak int ipq_uboot_uart_fdt_fixup(uint32_t machid)
@@ -837,6 +838,9 @@ int board_late_init(void)
 	 * setup serial number
 	 */
 	turris_omnia_ng_otp_init_serial_env();
+
+	/* handle rescue button */
+	turris_omnia_ng_handle_rescue_button();
 
 	watchdog_reset();
 	/*
