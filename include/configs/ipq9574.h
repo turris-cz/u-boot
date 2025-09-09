@@ -116,3 +116,33 @@ extern uint32_t g_load_addr;
 #define CONFIG_NET_RETRY_COUNT			500
 
 #define MTDPARTS_MAXLEN				4096
+
+#ifdef CONFIG_DISTRO_DEFAULTS
+
+#define BOOT_TARGET_DEVICES(func) \
+	func(MMC, mmc, 0) \
+	func(USB, usb, 0) \
+	func(PXE, pxe, na) \
+	func(DHCP, dhcp, na)
+
+#define SCRIPT_ADDR_R	__stringify(0x50000000)
+#define FDT_ADDR_R	__stringify(0x50100000)
+#define PXEFILE_ADDR_R	__stringify(0x50300000)
+#define KERNEL_ADDR_R	__stringify(0x52000000)
+#define RAMDISK_ADDR_R	__stringify(0x60000000)
+
+#define LOAD_ADDRESS_ENV_SETTINGS \
+	"kernel_addr_r=" KERNEL_ADDR_R "\0" \
+	"fdt_addr_r=" FDT_ADDR_R "\0" \
+	"ramdisk_addr_r=" RAMDISK_ADDR_R "\0" \
+	"scriptaddr=" SCRIPT_ADDR_R "\0" \
+	"pxefile_addr_r=" PXEFILE_ADDR_R "\0"
+
+#include <config_distro_bootcmd.h>
+
+#define CFG_EXTRA_ENV_SETTINGS \
+	LOAD_ADDRESS_ENV_SETTINGS \
+	"fdtfile=qcom/ipq9574-turris-omnia-ng.dtb\0" \
+	BOOTENV
+
+#endif /* CONFIG_DISTRO_DEFAULTS */
