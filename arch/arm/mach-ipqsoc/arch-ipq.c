@@ -92,6 +92,8 @@ int mach_cpu_init(void)
 #ifdef CONFIG_OF_SEPARATE
 #ifdef CONFIG_MULTI_DTB_FIT_NO_COMPRESSION
 	gd->mon_len += calc_fdt_blob_size();
+#else
+	gd->mon_len += fdt_totalsize(gd->fdt_blob);
 #endif /* CONFIG_MULTI_DTB_FIT_NO_COMPRESSION */
 #endif
 	return 0;
