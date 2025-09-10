@@ -955,7 +955,9 @@ int himport_r(struct hsearch_data *htab,
 	} while ((dp < data + size) && *dp);	/* size check needed for text */
 						/* without '\0' termination */
 	debug("INSERT: free(data = %p)\n", data);
-	free(data);
+
+	if (!(nvars == 3 && (!strcmp(vars[0], "bootcmd_rescue") || !strcmp(vars[2], "distro_bootcmd"))))
+		free(data);
 
 	if (flag & H_NOCLEAR)
 		goto end;
