@@ -272,6 +272,16 @@ static void st7789_draw_rescue_image(struct udevice *dev)
 	st7789_send_cmd_u8(dev, 0x36, 0x00);
 }
 
+static void st7789_draw_loading_turrisos_image(struct udevice *dev)
+{
+#include "st7789_loading_turrisos_image.c"
+	st7789_send_cmd_u8(dev, 0x36, 0xa0);
+	st7789_gray_background(dev);
+	st7789_draw_window(dev, (const u16 *)&loading_turrisos_logo[0], 97 + 80, 80, 39, 40);
+	st7789_draw_window(dev, (const u16 *)&loading_turrisos_text[0], 92 + 80, 142, 56, 16);
+	st7789_send_cmd_u8(dev, 0x36, 0x00);
+}
+
 static u16 *st7789_fill_buffer(u16 *dst, u16 color)
 {
 	for (unsigned int i = 0; i < 240 * 120; ++i)
@@ -464,6 +474,8 @@ static int do_dsp(struct cmd_tbl *cmdtp, int flag, int argc, char * const argv[]
 		st7789_draw_turris_logo(dev);
 	} else if (argv[1][0] == 'r') {
 		st7789_draw_rescue_image(dev);
+	} else if (argv[1][0] == 'b') {
+		st7789_draw_loading_turrisos_image(dev);
 	} else if (!strcmp(argv[1], "t") || !strcmp(argv[1], "test") || !strcmp(argv[1], "test_rgb")) {
 		ulong fps = 25, mhz = 50, time = 600;
 		bool rgb, notear = true;
@@ -557,6 +569,7 @@ U_BOOT_CMD(dsp, 6, 0, do_dsp, "Turris Omnia NG display commands",
 	"dsp invert <on|1|off|0>    - enable/disable display inversion\n"
 	"dsp logo                   - draw Turris logo\n"
 	"dsp rescue-mode            - draw rescue mode image\n"
+	"dsp boot-turrisos          - draw loading TurrisOS image\n"
 	"dsp cmd <st7789_cmd> [arg] - send ST7789 command"
 );
 
